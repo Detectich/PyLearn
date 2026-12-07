@@ -12,6 +12,6 @@ def test_login_user(api_manager, registered_user):
 
 
 def test_get_user_info(api_manager, authenticated_user):
-    user = api_manager.user_api.get_user_info(authenticated_user["id"]).json()
+    user = api_manager.user_api.get_me().json()
     assert user["id"] == authenticated_user["id"]
     assert user["email"] == authenticated_user["email"]

@@ -40,3 +40,28 @@ python -m pytest -q tests/test_users.py
 - Тесты User проверяют чтение созданного пользователя по ID и email и независимость сессий разных ролей.
 
 Особенности текущего стенда: `minPrice` должен быть строго меньше `maxPrice`. Для ADMIN запрос `/user/me` возвращает `403` вопреки описанию Swagger; в проверке независимости сессий ADMIN читает свой профиль через разрешённый `/user/{id}`. Ожидания удаления фильмов соответствуют документации: доступ есть только у SUPER_ADMIN.
+
+## Практика аннотаций
+
+В `annotations_practice.py` выполнены все шесть упражнений: `multiply`, `sum_numbers`, `find_user` с `Optional[str]`, `process_input` с `Union[int, str]`, отдельный учебный класс `User(name, age)` с `greet` и дополнительный `get_even_numbers`. Этот учебный класс находится в своём модуле; для API используется `entities.user.User`.
+
+```sh
+python annotations_practice.py
+python -m pip install -r requirements-dev.txt
+python -m mypy --strict annotations_practice.py
+```
+
+Для проверки предупреждений IDE попробуйте такие неверные вызовы в отдельном файле:
+
+```python
+from annotations_practice import User, find_user, get_even_numbers, multiply, process_input, sum_numbers
+
+multiply("2", "3")
+sum_numbers(["one", "two", "three"])
+find_user("1")
+process_input(1.5)
+User("Артем", "25")
+get_even_numbers(["two"])
+```
+
+Эти примеры проверены через mypy: он выдаёт ошибки типов аргументов и элементов списка. Сам `annotations_practice.py` проходит строгую проверку. Аннотации не выполняют автоматическую проверку типов во время исполнения: например, Python может умножить строку на целое число, хотя это нарушает объявленный контракт `multiply`.

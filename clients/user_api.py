@@ -6,11 +6,17 @@ class UserApi(CustomRequester):
     def __init__(self, session):
         super().__init__(session, AUTH_BASE_URL)
 
-    def get_me(self):
-        return self.send_request("GET", "/user/me")
+    def get_me(self, expected_status=200):
+        return self.send_request("GET", "/user/me", expected_status=expected_status)
 
     def get_user_info(self, user_id, expected_status=200):
         return self.send_request("GET", f"/user/{user_id}", expected_status=expected_status)
+
+    def create_user(self, data, expected_status=201):
+        return self.send_request("POST", "/user", data, expected_status)
+
+    def update_user(self, user_id, changes, expected_status=200):
+        return self.send_request("PATCH", f"/user/{user_id}", changes, expected_status)
 
     def delete_user(self, user_id, expected_status=200):
         return self.send_request("DELETE", f"/user/{user_id}", expected_status=expected_status)

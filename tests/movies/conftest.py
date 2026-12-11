@@ -31,7 +31,6 @@ def admin():
 @pytest.fixture(scope="session")
 def genre_id(public):
     response = public.movies_api.genres()
-    assert response.status_code == 200
     genres = response.json()
     assert genres, "The test environment needs at least one genre"
     return genres[0]["id"]
@@ -51,7 +50,6 @@ def create_movie(admin):
     with ExitStack() as stack:
         def create(data):
             response = admin.create(data)
-            assert response.status_code == 201, response.text
             movie = response.json()
             stack.callback(cleanup, movie["id"])
             return movie

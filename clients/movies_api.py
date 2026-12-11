@@ -21,5 +21,5 @@ class MoviesApi(CustomRequester):
     def delete(self, movie_id, expected_status=200):
         return self.send_request("DELETE", f"/movies/{movie_id}", expected_status=expected_status)
 
-    def genres(self):
-        return self.send_request("GET", "/genres")
+    def genres(self, expected_status=200):
+        return self.send_request("GET", "/genres", expected_status=expected_status)

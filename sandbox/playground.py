@@ -1,11 +1,14 @@
 """Запуск: python -m sandbox.playground. Негативные опыты ожидаемо перехватываются."""
 
 from copy import deepcopy
+import json
 from typing import Optional
 
 from pydantic import ConfigDict, ValidationError
+from models.base_models import TestUser as UserRequest
 from sandbox import payloads
 from sandbox.models import Genre, Movie, MovieDetails, MoviesPage
+from utils.reporting import redact
 
 
 def errors(model, data, **kwargs):
@@ -19,6 +22,40 @@ def errors(model, data, **kwargs):
 
 
 def main():
+    user = UserRequest(
+        email="qa@example.com",
+        fullName="Sandbox User",
+        password="Sandbox1",
+        passwordRepeat="Sandbox1",
+    )
+    print("TestUser:", user)  # repr=False hides both synthetic passwords.
+    for label, options in [
+        ("model_dump_json()", {}),
+        ("model_dump_json(exclude_unset=True)", {"exclude_unset": True}),
+        ("model_dump_json(exclude_none=True)", {"exclude_none": True}),
+    ]:
+        print(
+            label,
+            json.dumps(
+                redact(json.loads(user.model_dump_json(**options))), ensure_ascii=False
+            ),
+        )
+    for roles in ("USER", ["SUPERUSER"]):
+        data = user.model_dump()
+        data["roles"] = roles
+        try:
+            UserRequest.model_validate(data)
+        except ValidationError as error:
+            for item in error.errors():
+                print(
+                    "roles error:",
+                    item["loc"],
+                    "input_value=",
+                    item["input"],
+                    item["msg"],
+                )
+        else:
+            raise AssertionError("Invalid roles must fail validation")
     page = MoviesPage.model_validate(payloads.MOVIES_PAGE)
     print(
         type(page.movies).__name__,

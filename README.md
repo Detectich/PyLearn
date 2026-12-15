@@ -70,6 +70,8 @@ get_even_numbers(["two"])
 
 [Карта упражнений и результаты опытов](docs/module5_practice.md), [100 ответов на теоретические вопросы](docs/exam_module5.md), [журнал проверок](docs/validation.md).
 
+[Повторная сверка требований, исправления и незавершённые шаги сдачи](docs/module5_audit.md).
+
 Дополнительно нужны реквизиты учебной PostgreSQL в `.env` (`DB_MOVIES_*`) и официальный WireMock 3.12.0. Для WireMock можно использовать Docker:
 
 ```sh

@@ -16,9 +16,11 @@ pytestmark = [pytest.mark.db, pytest.mark.integration, pytest.mark.regression]
 
 @allure.epic("Cinescope")
 @allure.feature("PostgreSQL")
+@allure.label("owner", "Detectich")
 class TestDatabasePractice:
     @allure.title("Версия PostgreSQL через SQLAlchemy и psycopg2")
     @pytest.mark.healthcheck
+    @pytest.mark.slow
     def test_database_connection(self):
         assert postgres_version() == psycopg_version()
 
@@ -42,6 +44,7 @@ class TestDatabasePractice:
     @pytest.mark.api
     @pytest.mark.movies
     @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.slow
     def test_movie_lifecycle_in_database(self, db_helper, super_admin):
         genres = super_admin.api.movies_api.genres().json()
         payload = DataGenerator.movie(genres[0]["id"])
@@ -55,6 +58,7 @@ class TestDatabasePractice:
                 assert (
                     saved is not None
                 ), "API и PostgreSQL должны относиться к одному стенду"
+                check.equal(saved.id, movie.id)
                 check.equal(saved.name, movie.name)
                 check.equal(saved.price, movie.price)
                 check.equal(saved.genre_id, movie.genreId)
@@ -62,6 +66,11 @@ class TestDatabasePractice:
                 check.equal(saved.location, movie.location.value)
                 check.equal(saved.description, movie.description)
                 check.equal(saved.published, movie.published)
+                check.equal(saved.rating, movie.rating)
+                check.equal(
+                    saved.created_at,
+                    movie.createdAt.astimezone(timezone.utc).replace(tzinfo=None),
+                )
             with allure.step("Удалить через API и проверить отсутствие в БД"):
                 super_admin.api.movies_api.delete(movie.id)
                 assert db_helper.get_movie_by_id(movie.id) is None
@@ -74,6 +83,7 @@ class TestDatabasePractice:
     @allure.title("Удаление стабильно: предварительная запись фильма через ORM")
     @pytest.mark.api
     @pytest.mark.movies
+    @pytest.mark.slow
     def test_delete_movie_prepared_in_database(
         self, db_session, db_helper, super_admin
     ):
@@ -108,12 +118,17 @@ class TestDatabasePractice:
     @allure.story("Атомарные транзакции")
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.title("Учебный перевод: {scenario}")
+    @allure.description(
+        "Проверка commit, отказа при недостатке средств и rollback после списания; итог читается новой сессией, собственные счета очищаются в teardown."
+    )
     @pytest.mark.parametrize(
         "scenario,amount,expected",
         [
-            ("success", 200, (800, 700)),
+            pytest.param("success", 200, (800, 700), marks=pytest.mark.slow),
             ("insufficient-funds", 1001, (1000, 500)),
-            ("failure-after-debit", 200, (1000, 500)),
+            pytest.param(
+                "failure-after-debit", 200, (1000, 500), marks=pytest.mark.slow
+            ),
         ],
         ids=["commit", "insufficient-funds-rollback", "mid-transfer-rollback"],
     )

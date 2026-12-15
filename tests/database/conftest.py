@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from uuid import uuid4
+import allure
 import pytest
 from sqlalchemy import delete
 from db_models.account import AccountTransactionTemplate
@@ -58,18 +59,22 @@ def created_test_user(db_helper):
 def accounts(db_session):
     key = uuid4().hex
     names = (f"module5-Stan-{key}", f"module5-Bob-{key}")
-    db_session.add_all(
-        [
-            AccountTransactionTemplate(user=names[0], balance=1000),
-            AccountTransactionTemplate(user=names[1], balance=500),
-        ]
-    )
-    db_session.commit()
-    yield names
-    db_session.rollback()
-    db_session.execute(
-        delete(AccountTransactionTemplate).where(
-            AccountTransactionTemplate.user.in_(names)
+    with allure.step("Подготовить собственные учебные счета с балансами 1000 и 500"):
+        db_session.add_all(
+            [
+                AccountTransactionTemplate(user=names[0], balance=1000),
+                AccountTransactionTemplate(user=names[1], balance=500),
+            ]
         )
-    )
-    db_session.commit()
+        db_session.commit()
+    try:
+        yield names
+    finally:
+        with allure.step("Удалить только счета, созданные этим тестом"):
+            db_session.rollback()
+            db_session.execute(
+                delete(AccountTransactionTemplate).where(
+                    AccountTransactionTemplate.user.in_(names)
+                )
+            )
+            db_session.commit()

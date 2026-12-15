@@ -8,11 +8,13 @@ from clients.api_manager import ApiManager
 from constants.roles import Roles
 from data.user_data import creation_data, registration_data
 from entities.user import User
+from models.base_models import LoginResponse, RegisterUserResponse, TestUser
 
 
 @pytest.fixture
 def user_session():
     with ExitStack() as sessions:
+
         def create_session():
             manager = ApiManager(requests.Session())
             sessions.callback(manager.close_session)
@@ -27,25 +29,33 @@ def api_manager(user_session):
 
 
 @pytest.fixture
-def test_user():
+def test_user() -> TestUser:
     return registration_data()
 
 
 @pytest.fixture
-def creation_user_data():
-    return creation_data()
+def creation_user_data(test_user: TestUser) -> TestUser:
+    return test_user.model_copy(update={"verified": True, "banned": False})
 
 
 @pytest.fixture
-def registered_user(api_manager, test_user):
-    profile = api_manager.auth_api.register_user(test_user).json()
-    user = User(
-        profile["email"], test_user["password"],
-        [Roles(role) for role in profile["roles"]], api_manager, profile["id"],
-    )
-    yield user
-    user.api.auth_api.authenticate(user.creds)
-    user.api.user_api.delete_user(user.id)
+def registered_user(api_manager, test_user: TestUser):
+    raw = api_manager.auth_api.register_user(test_user).json()
+
+    def cleanup():
+        api_manager.auth_api.authenticate((test_user.email, test_user.password))
+        api_manager.user_api.delete_user(raw["id"])
+
+    with ExitStack() as users:
+        users.callback(cleanup)
+        profile = RegisterUserResponse.model_validate(raw)
+        yield User(
+            profile.email,
+            test_user.password,
+            profile.roles,
+            api_manager,
+            str(profile.id),
+        )
 
 
 @pytest.fixture
@@ -54,24 +64,27 @@ def authenticated_user(registered_user):
     return registered_user
 
 
-@pytest.fixture
-def super_admin(user_session):
-    manager = user_session()
-    token = os.getenv("CINESCOPE_TOKEN")
-    email = os.getenv("CINESCOPE_EMAIL")
-    password = os.getenv("CINESCOPE_PASSWORD", "")
-    if token:
-        manager.session.headers["Authorization"] = f"Bearer {token}"
-    else:
-        if not email or not password:
-            pytest.fail("Set CINESCOPE_EMAIL and CINESCOPE_PASSWORD or CINESCOPE_TOKEN in .env")
-        manager.auth_api.authenticate((email, password))
-    profile = manager.user_api.get_me().json()
-    assert Roles.SUPER_ADMIN.value in profile["roles"], "A SUPER_ADMIN account is required"
-    return User(
-        profile["email"], password, [Roles(role) for role in profile["roles"]],
-        manager, profile["id"],
-    )
+@pytest.fixture(scope="session")
+def super_admin():
+    # One identity owns one session; USER/ADMIN sessions are still independent.
+    manager = ApiManager(requests.Session())
+    try:
+        token = os.getenv("CINESCOPE_TOKEN")
+        email = os.getenv("CINESCOPE_EMAIL")
+        password = os.getenv("CINESCOPE_PASSWORD", "")
+        if token:
+            manager.session.headers["Authorization"] = f"Bearer {token}"
+        else:
+            if not email or not password:
+                pytest.fail(
+                    "Set CINESCOPE_EMAIL and CINESCOPE_PASSWORD or CINESCOPE_TOKEN in .env"
+                )
+            manager.auth_api.authenticate((email, password))
+        profile = RegisterUserResponse.model_validate(manager.user_api.get_me().json())
+        assert Roles.SUPER_ADMIN in profile.roles, "A SUPER_ADMIN account is required"
+        yield User(profile.email, password, profile.roles, manager, str(profile.id))
+    finally:
+        manager.close_session()
 
 
 @pytest.fixture
@@ -81,20 +94,29 @@ def user_factory(user_session, super_admin):
         assert response.status_code in (200, 404), (user_id, response.status_code)
 
     with ExitStack() as users:
+
         def create_user(role=Roles.USER, data=None):
-            data = creation_data() if data is None else data.copy()
-            profile = super_admin.api.user_api.create_user(data).json()
-            users.callback(cleanup, profile["id"])
+            data = creation_data() if data is None else data.model_copy()
+            raw = super_admin.api.user_api.create_user(data).json()
+            users.callback(cleanup, raw["id"])
+            profile = RegisterUserResponse.model_validate(raw)
             # POST /user creates USER; PATCH /user/{id} assigns other roles.
-            if profile["roles"] != [role.value]:
-                super_admin.api.user_api.update_user(profile["id"], {
-                    "roles": [role.value], "verified": True, "banned": False,
-                })
-            user = User(data["email"], data["password"], [role], user_session(), profile["id"])
+            if profile.roles != [role]:
+                super_admin.api.user_api.update_user(
+                    str(profile.id),
+                    {
+                        "roles": [role.value],
+                        "verified": True,
+                        "banned": False,
+                    },
+                )
+            user = User(
+                data.email, data.password, [role], user_session(), str(profile.id)
+            )
             login = user.api.auth_api.authenticate(user.creds)
-            actual = login["user"]
-            assert actual["id"] == user.id
-            assert actual["roles"] == [role.value]
+            actual = LoginResponse.model_validate(login).user
+            assert str(actual.id) == user.id
+            assert actual.roles == [role]
             return user
 
         yield create_user

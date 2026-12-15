@@ -4,7 +4,7 @@
 
 ## Запуск
 
-Требуется Python 3.9 или новее и доступ к учебному стенду Cinescope:
+Требуется Python 3.12 или новее и доступ к учебному стенду Cinescope:
 
 ```sh
 python -m venv .venv
@@ -65,3 +65,32 @@ get_even_numbers(["two"])
 ```
 
 Эти примеры проверены через mypy: он выдаёт ошибки типов аргументов и элементов списка. Сам `annotations_practice.py` проходит строгую проверку. Аннотации не выполняют автоматическую проверку типов во время исполнения: например, Python может умножить строку на целое число, хотя это нарушает объявленный контракт `multiply`.
+
+## Вся практика и экзамен модуля 5
+
+[Карта упражнений и результаты опытов](docs/module5_practice.md), [100 ответов на теоретические вопросы](docs/exam_module5.md), [журнал проверок](docs/validation.md).
+
+Дополнительно нужны реквизиты учебной PostgreSQL в `.env` (`DB_MOVIES_*`) и официальный WireMock 3.12.0. Для WireMock можно использовать Docker:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 wiremock/wiremock:3.12.0
+# В .env: WIREMOCK_URL=http://127.0.0.1:8080
+```
+
+Или скачайте [официальный standalone JAR](https://wiremock.org/docs/standalone/java-jar/) и задайте `WIREMOCK_JAR` и `JAVA_BIN` (Java 17+). При пустом WIREMOCK_URL fixture запускает JAR на свободном локальном порту и завершает процесс после тестов. Пароли и JAR в Git не добавляются.
+
+```sh
+python -m pytest -q tests/unit                         # без внешних сервисов
+python -m pytest -q tests/mocks -m 'not wiremock'       # FakeAPI поднимаются автоматически
+python -m pytest -q tests/mocks                        # включая настоящий WireMock
+python -m pytest -q tests/database                     # настоящая учебная PostgreSQL
+python -m sandbox.playground
+python -m practice.inspect_validator
+python -m pytest -q --alluredir=allure-results --durations=5
+```
+
+Для HTML нужен отдельный **Allure Commandline 2** (проверено с 2.46.2 и Java 21): `allure generate allure-results --clean -o allure-report`, затем `allure open allure-report`. Вариант установки через npm: `npm install --save-dev allure-commandline@2.46.2`, запуск через `npx allure`. Python-плагин сам HTML не генерирует.
+
+Намеренные падения и skip/xfail/retry находятся в `practice/`, вне стандартного набора `tests/`. Команды и ожидаемые коды возврата описаны в журнале практики. Основные тесты не имеют автоматических повторов. Для сетевого запуска требуются доступные Cinescope/PostgreSQL; ошибки инфраструктуры не превращаются в skip.
+
+Локальные сервисы можно запустить вручную: `python -m test_services.service_what_is_today` (16002) и `python -m test_services.service_fake_worldclockapi` (16001). Тесты используют свободные loopback-порты и фиксированное время.

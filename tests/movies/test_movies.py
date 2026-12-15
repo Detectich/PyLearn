@@ -55,7 +55,6 @@ def test_list_movies(public):
 @allure.description("Проверка поведения Movies API и схемы ответа Cinescope")
 @allure.severity(allure.severity_level.CRITICAL)
 @allure.label("owner", "Detectich")
-@pytest.mark.slow
 def test_filter_by_price_and_location(public, create_movie, payload):
     included = create_movie(payload)
     other = {**payload, "name": payload["name"] + " SPB", "location": "SPB"}
@@ -121,7 +120,6 @@ def test_update_movie(super_admin, public, movie):
 @allure.description("Проверка поведения Movies API и схемы ответа Cinescope")
 @allure.severity(allure.severity_level.CRITICAL)
 @allure.label("owner", "Detectich")
-@pytest.mark.slow
 def test_delete_movie(role_user, expected_status, public, movie, payload):
     response = role_user.api.movies_api.delete(
         movie["id"], expected_status=expected_status
@@ -141,7 +139,6 @@ def test_delete_movie(role_user, expected_status, public, movie, payload):
 @allure.description("Проверка поведения Movies API и схемы ответа Cinescope")
 @allure.severity(allure.severity_level.CRITICAL)
 @allure.label("owner", "Detectich")
-@pytest.mark.slow
 def test_user_cannot_create_movie(common_user, create_movie, payload):
     common_user.api.movies_api.create(payload, expected_status=403)
     # The same valid data succeeds as SUPER_ADMIN, and USER can read the film.
@@ -239,7 +236,6 @@ def test_missing_movie(super_admin, public, movie, operation):
 @allure.description("Проверка поведения Movies API и схемы ответа Cinescope")
 @allure.severity(allure.severity_level.CRITICAL)
 @allure.label("owner", "Detectich")
-@pytest.mark.slow
 def test_filter_movies(
     public,
     create_movie,
@@ -292,7 +288,6 @@ def test_filter_movies(
 @allure.description("Проверка поведения Movies API и схемы ответа Cinescope")
 @allure.severity(allure.severity_level.CRITICAL)
 @allure.label("owner", "Detectich")
-@pytest.mark.slow
 def test_filter_movies_by_genre(
     public, create_movie, payload, available_genres, genre_index
 ):

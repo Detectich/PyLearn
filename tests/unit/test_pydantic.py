@@ -130,6 +130,13 @@ class TestPydanticPractice:
         assert StrictPage.model_validate_json(
             MoviesPage.model_validate(payloads.MOVIES_PAGE).model_dump_json()
         )
+        bad_price = deepcopy(payloads.MOVIES_PAGE)
+        bad_price["movies"][1]["price"] = "130"
+        with pytest.raises(ValidationError) as error:
+            StrictPage.model_validate(bad_price)
+        assert {e["loc"] for e in error.value.errors()} == {
+            ("movies", i, key) for i in (0, 1) for key in ("location", "createdAt")
+        } | {("movies", 1, "price")}
 
     def test_missing_banned_is_a_real_missing_field_error(self):
         # Unlike the old lesson text, current live registration DOES include banned.

@@ -1,6 +1,8 @@
 # Проверка модуля 5
 
-Итоговый полный запуск: **71 passed in 37.25s**.
+Повторный полный запуск после сверки и исправлений: **71 passed in 39.65s**.
+
+Результаты сверки и оставшиеся шаги сдачи — в [аудите](module5_audit.md).
 
 ```sh
 python -m pytest -q --durations=5 --alluredir=allure-results --tb=short
@@ -12,17 +14,17 @@ python -m pytest -q --durations=5 --alluredir=allure-results --tb=short
 
 ## Измерения
 
-В общем --durations=5 самыми долгими были DB-проверки: соединение 4.35 s, удаление подготовленного ORM-фильма 1.77 s, перевод/commit 1.65 s, откат после списания 1.61 s, недостаток средств 1.39 s.
+В повторном общем прогоне `--durations=5` получены следующие пять самых долгих проверок. Именно эти **пять pytest cases** отмечены slow; марка у двух вариантов перевода задана через pytest.param, а не для всей параметризованной функции.
 
-Пять разных Movies-сценариев по максимальной длительности тела теста (start/stop в Allure того же полного прогона) отмечены slow. Все параметры сценария получают эту марку; это не гарантия одинакового порядка на другом стенде.
-
-| Сценарий | Максимум call, s |
+| Тест | call, s |
 |---|---:|
-| test_filter_movies | 0.469 |
-| test_user_cannot_create_movie | 0.214 |
-| test_delete_movie | 0.178 |
-| test_filter_by_price_and_location | 0.151 |
-| test_filter_movies_by_genre | 0.151 |
+| test_database_connection | 4.58 |
+| test_delete_movie_prepared_in_database | 2.06 |
+| test_accounts_transaction_template[commit] | 1.87 |
+| test_accounts_transaction_template[mid-transfer-rollback] | 1.80 |
+| test_movie_lifecycle_in_database | 1.78 |
+
+После измерения изменены только slow-марки; `pytest --co -q -m slow` подтверждает ровно эти 5 из 71 cases. Это зафиксированный замер, а не обещание, что на другом запуске порядок не изменится. Прежняя разметка пяти Movies-функций была слишком широкой (13 параметризованных cases) и заменена.
 
 ## Дополнительные упражнения
 
@@ -33,7 +35,13 @@ python -m pytest -q --durations=5 --alluredir=allure-results --tb=short
 - `practice/test_soft_assertions.py`: ожидаемый exit 1. В Allure первый шаг failed, два последующих passed, вложение подтверждает достижение конца теста.
 - Неизвестная марка: предупреждение воспроизведено в отдельной временной конфигурации; после регистрации --strict-markers проходит без предупреждения.
 - Реально выполнены --co, --fixtures, --markers, -k auth, --setup-plan и выборки -m. В одном из первых запусков smoke-or-api проявился сетевой timeout; основной полный прогон затем прошёл.
-- Выборки с practice/test_marks.py до добавления последнего негативного clock-сценария: smoke — 3 passed; not slow — 59 passed/2 skipped/1 xfailed; ui or db — 8 passed; not api — 39 passed/2 skipped/1 xfailed. Числа отражают конкретный запуск, а не зафиксированный размер будущего набора.
+- Повторный `python -m practice.run_checks` с настоящими сетевыми выборками завершился с exit 0. Все намеренные ошибки и предупреждения имели ожидаемый исход. Выборки с practice/test_marks.py:
+  - `smoke tests practice/test_marks.py`: 3 passed, 73 deselected in 2.36s.
+  - `smoke or api tests practice/test_marks.py`: 35 passed, 41 deselected in 23.73s.
+  - `not slow tests practice/test_marks.py`: 68 passed, 2 skipped, 5 deselected, 1 xfailed in 28.38s.
+  - `ui or db tests practice/test_marks.py`: 8 passed, 68 deselected in 19.15s.
+  - `not api tests practice/test_marks.py`: 39 passed, 2 skipped, 34 deselected, 1 xfailed in 17.53s.
+
 - `python -m sandbox.playground`: все положительные и ожидаемые отрицательные опыты завершились; прямой запуск файла подтвердил ModuleNotFoundError.
 - bdb breakpoint: info.data keys = email, fullName, password; current field = passwordRepeat.
 - `mypy --strict annotations_practice.py`: ошибок нет; неверные вызовы из урока проверялись отдельно.

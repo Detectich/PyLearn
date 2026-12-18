@@ -16,3 +16,4 @@ class AuthApi(CustomRequester):
         email, password = user_creds
         login = self.login_user({"email": email, "password": password}).json()
         self._update_session_headers({"Authorization": f"Bearer {login['accessToken']}"})
+        return login

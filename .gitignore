@@ -11,3 +11,8 @@ __pycache__/
 *.csv
 *.env
 .env
+.mypy_cache/
+allure-results/
+allure-report/
+reports/
+*.jar

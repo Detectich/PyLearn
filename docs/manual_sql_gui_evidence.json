@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-18",
+  "client": "CloudBeaver Community 26.3.0",
+  "execution": "Browser SQL Editor UI",
+  "queries": [
+    {
+      "name": "connection",
+      "sql": "SELECT current_database() AS database_name, current_user AS database_user, version();",
+      "result": [
+        "db_movies; PostgreSQL 14.15 (Debian 14.15-1.pgdg120+1), 64-bit"
+      ]
+    },
+    {
+      "name": "tables",
+      "sql": "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name;",
+      "result": [
+        "table_name1accounts_transaction_templateContext menu2genres3movies4payments5reviews6tokens7user_mail_confirmations8users"
+      ]
+    },
+    {
+      "name": "movie_columns",
+      "sql": "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'movies' ORDER BY ordinal_position;",
+      "result": [
+        "column_namedata_typeis_nullable1idContext menuintegerNO2nametextNO3priceintegerNO4descriptiontextNO5image_urltextYES6locationUSER-DEFINEDNO7publishedbooleanNO8ratingdouble precisionNO9genre_idintegerNO10created_attimestamp without time zoneNO"
+      ]
+    },
+    {
+      "name": "foreign_keys",
+      "sql": "SELECT conrelid::regclass::text AS source_table, conname, confrelid::regclass::text AS target_table, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace ORDER BY source_table, conname;",
+      "rows": [
+        "source_tableconnametarget_tabledefinition",
+        "1moviesContext menumovies_genre_id_fkeygenresFOREIGN KEY (genre_id) REFERENCES genres(id) ON UPDATE CASCADE ON DELETE CASCADE",
+        "2paymentspayments_movie_id_fkeymoviesFOREIGN KEY (movie_id) REFERENCES movies(id) ON UPDATE CASCADE ON DELETE CASCADE",
+        "3reviewsreviews_user_id_fkeyusersFOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE",
+        "4tokenstokens_userId_fkeyusersFOREIGN KEY (\"userId\") REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE",
+        "5user_mail_confirmationsuser_mail_confirmations_email_fkeyusersFOREIGN KEY (email) REFERENCES users(email) ON UPDATE CASCADE ON DELETE CASCADE"
+      ]
+    },
+    {
+      "name": "genres_join_group_by",
+      "sql": "SELECT g.name AS genre, COUNT(m.id) AS movie_count FROM genres AS g LEFT JOIN movies AS m ON m.genre_id = g.id GROUP BY g.id, g.name ORDER BY movie_count DESC, genre;",
+      "rows": [
+        "genremovie_count",
+        "1ДрамаContext menu2332",
+        "2Комедия982",
+        "3Фантастика900",
+        "4Криминал852",
+        "5Триллер569",
+        "6Аниме421",
+        "7Мюзикл402",
+        "8Анимация400",
+        "9Фэнтези398",
+        "10Военный380",
+        "11да, жанров 10, но и другие надо тоже проверять16",
+        "12мелодрама палка8"
+      ]
+    },
+    {
+      "name": "movies_where_order_limit",
+      "sql": "SELECT id, name, price, location, published FROM movies WHERE published = true AND price BETWEEN 100 AND 500 ORDER BY id DESC LIMIT 5;",
+      "rows": [
+        "idnamepricelocationpublished",
+        "187006Context menuNot air421MSK",
+        "287005Bag let237MSK",
+        "387004Final choice155SPB",
+        "487003Agent site377SPB",
+        "527644UI Probe Movie c5a865350MSK"
+      ]
+    },
+    {
+      "name": "generated_select",
+      "sql": "SELECT id, \"name\", price, description, image_url, \"location\", published, rating, genre_id, created_at\nFROM public.movies;",
+      "source": "Explorer → public → Tables → movies → Generate SQL → SELECT",
+      "uiText": "Browser tab: 5, Title: \"CloudBeaver Community\", URL: \"http://127.0.0.1:8978/#/\".\n0 AXWebArea CloudBeaver Community, URL: 127.0.0.1:8978/#/\n\t1 container portal/_r_14q_\n\t\t2 button Dismiss popup\n\t\t3 container Generated SQL (PostgreSQL@<training-db-host>:31200)\n\t\t\t4 container\n\t\t\t\t5 heading Generated SQL (PostgreSQL@<training-db-host>:31200), Value: 3\n\t\t\t\t\t6 text Generated SQL (PostgreSQL@<training-db-host>:31200)\n\t\t\t\t7 button Close\n\t\t\t8 container\n\t\t\t\t9 text entry area SELECT id, \"name\", price, description, image_url, \"location\", published, rating, genre_id, created_at\nFROM public.movies;\n\t\t\t\t\t10 container\n\t\t\t\t\t\t11 text SELECT  id , \"name\" ,  price ,  description ,  image_url , \"location\" ,  published ,  rating ,  genre_id ,  created_at\n\t\t\t\t\t12 container\n\t\t\t\t\t\t13 text FROM  public.movies;\n\t\t\t14 container\n\t\t\t\t15 checkbox (settable, integer) Description: Use fully qualified names, Value: 1, ID: use-fully-qualified-names\n\t\t\t\t16 image\n\t\t\t\t17 text Use fully qualified names\n\t\t\t\t18 checkbox (settable, integer) Description: Compact SQL, Value: 0, ID: compact-sql\n\t\t\t\t19 text Compact SQL\n\t\t\t\t20 button Download\n\t\t\t\t21 button Copy\n\t\t\t\t22 button Open in SQL Editor\n\t\t\t\t\t23 text Open in SQL Editor\n\t\t\t\t24 button Close\n\t\t\t\t\t25 text Close\n\nThe focused UI element is 7 button Close",
+      "execution": "Opened generated SELECT in SQL Editor, added LIMIT 5, executed successfully",
+      "returnedRows": 5
+    },
+    {
+      "name": "read_only_transaction",
+      "sql": "BEGIN READ ONLY;\nSHOW transaction_read_only;\nSELECT COUNT(*) AS movies_total FROM movies;\nROLLBACK;",
+      "statistics": {
+        "executedQueries": 4,
+        "totalQueries": 4,
+        "updatedRows": 0,
+        "durationMs": 712
+      },
+      "readOnlyResult": [
+        "transaction_read_only",
+        "1onContext menu"
+      ],
+      "countResult": [
+        "movies_total",
+        "18153Context menu"
+      ]
+    }
+  ]
+}
